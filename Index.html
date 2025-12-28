@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background: url('https://i.ibb.co/rRp5Fdjj/Untitled8.png') no-repeat center center fixed; background-size: cover; color: #ffffff; min-height: 100vh; margin: 0; overflow-x: hidden; }
+        .overlay { background: rgba(0, 15, 40, 0.85); min-height: 100vh; padding: 20px; }
+        .glass-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.2); border-radius: 25px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); position: relative; z-index: 10; }
+        
+        .custom-input { background: #ffffff !important; color: #003366 !important; font-weight: bold !important; border: 2px solid #64ffda !important; border-radius: 12px; height: 50px; }
+        
+        .stat-card { background: rgba(255,255,255,0.05); border: 1px solid #64ffda; border-radius: 15px; padding: 12px; margin-bottom: 8px; }
+        .stat-val { color: #a5f3fc; font-size: 1.5rem; font-weight: bold; }
+        .total-badge { background: #64ffda; color: #001f3f; padding: 8px 15px; border-radius: 50px; font-weight: bold; }
+        
+        .congrats-banner { 
+            background: linear-gradient(90deg, #FFD700, #FFA500, #FFD700); 
+            background-size: 200% auto;
+            color: #000; 
+            padding: 15px; 
+            border-radius: 15px; 
+            font-weight: bold; 
+            margin-top: 25px; 
+            animation: shine 3s linear infinite;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+        
+        .student-info-badge { background: rgba(100, 255, 218, 0.1); color: #64ffda; padding: 5px 15px; border-radius: 50px; font-size: 0.9rem; margin: 5px; display: inline-block; border: 1px solid #64ffda; }
+        .welcome-text { color: #64ffda; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .d-none { display: none !important; }
+        #chartContainer { background: rgba(255,255,255,0.05); border-radius: 15px; padding: 15px; height: 350px; }
+    </style>
+</head>
+<body>
+<div class="overlay">
+    <div class="container-fluid">
+        
+        <div id="loginPage" class="row align-items-center min-vh-100">
+            <div class="col-md-5 ps-md-5">
+                <div class="glass-card text-center">
+                    <h3 class="fw-bold mb-4">بوابة التحصيل الدراسي</h3>
+                    <select id="uLevel" class="form-select custom-input mb-3 text-center">
+                        <option value="الابتدائية">المرحلة الابتدائية</option>
+                        <option value="المتوسطة">المرحلة المتوسطة</option>
+                        <option value="الثانوية">المرحلة الثانوية</option>
+                        <option value="ADMIN">لوحة الإشراف التربوي</option>
+                    </select>
+                    <input type="text" id="uCode" class="form-control custom-input mb-4 text-center" placeholder="أدخل كود التحقق">
+                    <button id="btnAction" class="btn btn-info w-100 py-3 fw-bold rounded-pill shadow">دخول النظام</button>
+                </div>
+            </div>
+            <div class="col-md-7 text-center">
+                <img src="https://i.ibb.co/vCmfK2p8/c-Nju-WSJG-400x400-1.jpg" width="280" class="rounded-circle shadow-lg mb-4 border border-4 border-info">
+                <h1 class="display-4 welcome-text">مدارس التربية المتميزة</h1>
+                <p class="h4 text-white-50">نظام التحليل الإحصائي الذكي</p>
+            </div>
+        </div>
+
+        <div id="adminUI" class="d-none py-4">
+            <div class="glass-card">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold text-info">📊 لوحة الإشراف والتحليل</h4>
+                    <div>
+                        <span class="total-badge me-2">الإجمالي: <span id="totalCount">0</span></span>
+                        <button onclick="goToHome()" class="btn btn-danger btn-sm rounded-pill px-4">🏠 الرئيسية</button>
+                    </div>
+                </div>
+                <div class="row g-2 mb-4">
+                    <div id="lvlCol" class="col-md-4"><select id="fLvl" class="form-select custom-input" onchange="filterGrades()"></select></div>
+                    <div id="grdCol" class="col-md-4"><select id="fGrd" class="form-select custom-input" onchange="filterClasses()"></select></div>
+                    <div id="clsCol" class="col-md-4"><select id="fCls" class="form-select custom-input" onchange="applyFinal()"></select></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="stat-card"><small>تقدير 100%</small><div id="r100" class="stat-val">0</div></div>
+                        <div class="stat-card"><small>ممتاز (90-99%)</small><div id="r90" class="stat-val">0</div></div>
+                        <div class="stat-card"><small>جيد جداً (80-89%)</small><div id="r80" class="stat-val">0</div></div>
+                        <div class="stat-card"><small>جيد (70-79%)</small><div id="r70" class="stat-val">0</div></div>
+                        <div class="stat-card"><small>أقل من 60%</small><div id="r60" class="stat-val">0</div></div>
+                    </div>
+                    <div class="col-md-8"><div id="chartContainer"><canvas id="statsChart"></canvas></div></div>
+                </div>
+                <div class="table-responsive mt-4">
+                    <table class="table text-white table-hover align-middle">
+                        <thead class="table-dark"><tr><th>الاسم</th><th>الفصل</th><th>المعدل</th><th>WhatsApp</th></tr></thead>
+                        <tbody id="adTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="studentUI" class="d-none py-5 text-center">
+            <div class="col-md-9 mx-auto glass-card position-relative">
+                
+                <div class="mb-3">
+                    <span class="student-info-badge" id="stLevelShow"></span>
+                    <span class="student-info-badge" id="stClassShow"></span>
+                </div>
+
+                <h2 id="stName" class="welcome-text mb-4 display-5"></h2>
+                
+                <div class="row align-items-center justify-content-center">
+                    <div class="col-md-4">
+                        <div class="display-1 fw-bold text-white mb-2" style="text-shadow: 0 0 20px #64ffda;"><span id="stAvg"></span>%</div>
+                        <h4 class="text-info">المعدل العام</h4>
+                    </div>
+                    <div class="col-md-8">
+                        <div id="stTable" class="row g-2"></div>
+                    </div>
+                </div>
+
+                <div class="congrats-banner">
+                    <span id="congratsMessage">🎉 ألف مبروك النجاح! مدارس التربية المتميزة فخورة بك 🎉</span>
+                </div>
+
+                <button onclick="goToHome()" class="btn btn-outline-info mt-5 px-5 rounded-pill shadow-lg">🏠 العودة للرئيسية</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let rawData = [];
+let myChart = null;
+
+// زر الدخول
+document.getElementById('btnAction').addEventListener('click', function() {
+    const lvl = document.getElementById('uLevel').value;
+    const code = document.getElementById('uCode').value;
+    if(!code) return alert("يرجى إدخال الكود");
+    this.innerText = "جاري التحقق...";
+    this.disabled = true;
+
+    if(lvl === 'ADMIN') {
+        google.script.run.withSuccessHandler(res => {
+            resetBtn();
+            if(!res.success) return alert("الكود غير صحيح");
+            rawData = res.data; initAdmin(res.user.role);
+        }).getAdminDashboard(code);
+    } else {
+        google.script.run.withSuccessHandler(res => {
+            resetBtn();
+            if(!res) return alert("الكود غير صحيح لهذه المرحلة");
+            showStudent(res);
+        }).getStudentResult(code, lvl);
+    }
+});
+
+function resetBtn() {
+    const btn = document.getElementById('btnAction');
+    btn.disabled = false;
+    btn.innerText = "دخول النظام";
+}
+
+function goToHome() {
+    document.getElementById('adminUI').classList.add('d-none');
+    document.getElementById('studentUI').classList.add('d-none');
+    document.getElementById('loginPage').classList.remove('d-none');
+    document.getElementById('uCode').value = "";
+}
+
+// دالة الاحتفال (الألعاب النارية والقصاصات)
+function startCelebration() {
+    // 1. فرقعة جانبية (مثل المدافع)
+    var duration = 3000;
+    var end = Date.now() + duration;
+
+    (function frame() {
+        // ألوان الهوية: ذهبي، أبيض، تركواز
+        var colors = ['#FFD700', '#ffffff', '#64ffda']; 
+        
+        confetti({
+            particleCount: 3,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0 },
+            colors: colors
+        });
+        confetti({
+            particleCount: 3,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1 },
+            colors: colors
+        });
+
+        if (Date.now() < end) {
+            requestAnimationFrame(frame);
+        }
+    }());
+
+    // 2. انفجار كبير في المنتصف للطلاب المتفوقين
+    setTimeout(() => {
+        confetti({
+            particleCount: 150,
+            spread: 100,
+            origin: { y: 0.6 },
+            colors: ['#FFD700', '#ffffff', '#64ffda'],
+            disableForReducedMotion: true
+        });
+    }, 500);
+}
+
+function showStudent(res) {
+    document.getElementById('loginPage').classList.add('d-none');
+    document.getElementById('studentUI').classList.remove('d-none');
+    
+    document.getElementById('stName').innerText = res.info.name;
+    document.getElementById('stLevelShow').innerText = "المرحلة: " + res.info.level;
+    document.getElementById('stClassShow').innerText = "الصف: " + res.info.class;
+    document.getElementById('stAvg').innerText = res.percentage;
+    
+    let h = "";
+    res.scores.forEach(s => {
+        h += `<div class="col-md-6"><div class="stat-card d-flex justify-content-between align-items-center">
+              <span class="text-white">${s.subject}</span>
+              <span class="stat-val">${s.score}</span>
+              </div></div>`;
+    });
+    document.getElementById('stTable').innerHTML = h;
+
+    // رسائل تهنئة مخصصة
+    const msg = document.getElementById('congratsMessage');
+    const avg = parseFloat(res.percentage);
+    if(avg >= 95) msg.innerText = "🌟 إنجاز استثنائي! أنت فخر لمدارس التربية المتميزة 🌟";
+    else if(avg >= 90) msg.innerText = "🎊 مبروك! نتيجة رائعة وتفوق مستحق 🎊";
+    else if(avg >= 80) msg.innerText = "👏 مبارك النجاح! واصل التقدم والتميز 👏";
+    else msg.innerText = "🎈 ألف مبروك النجاح! 🎈";
+
+    // تشغيل الاحتفال فقط إذا كان الطالب ناجحاً
+    if(avg >= 50) {
+        startCelebration();
+    }
+}
+
+// دوال المشرف (Admin Functions)
+function initAdmin(role) {
+    document.getElementById('loginPage').classList.add('d-none');
+    document.getElementById('adminUI').classList.remove('d-none');
+    if(role === "مدير") {
+        document.getElementById('lvlCol').classList.add('d-none');
+        document.getElementById('grdCol').className = "col-md-6";
+        document.getElementById('clsCol').className = "col-md-6";
+    } else {
+        document.getElementById('lvlCol').classList.remove('d-none');
+        document.getElementById('grdCol').className = "col-md-4";
+        document.getElementById('clsCol').className = "col-md-4";
+    }
+    let lvls = [...new Set(rawData.map(i => i.level))];
+    let h = '<option value="الكل">كل المراحل</option>';
+    lvls.forEach(l => h += `<option value="${l}">${l}</option>`);
+    document.getElementById('fLvl').innerHTML = h;
+    filterGrades();
+}
+
+function filterGrades() {
+    const lvl = document.getElementById('fLvl').value;
+    let filtered = rawData.filter(i => lvl === "الكل" || i.level === lvl);
+    let grds = [...new Set(filtered.map(i => i.grade))];
+    let h = '<option value="الكل">كل الصفوف</option>';
+    grds.forEach(g => h += `<option value="${g}">${g}</option>`);
+    document.getElementById('fGrd').innerHTML = h;
+    filterClasses();
+}
+
+function filterClasses() {
+    const lvl = document.getElementById('fLvl').value;
+    const grd = document.getElementById('fGrd').value;
+    let filtered = rawData.filter(i => (lvl === "الكل" || i.level === lvl) && (grd === "الكل" || i.grade === grd));
+    let clss = [...new Set(filtered.map(i => i.class))];
+    let h = '<option value="الكل">كل الفصول</option>';
+    clss.forEach(c => h += `<option value="${c}">${c}</option>`);
+    document.getElementById('fCls').innerHTML = h;
+    applyFinal();
+}
+
+function applyFinal() {
+    const lvl = document.getElementById('fLvl').value;
+    const grd = document.getElementById('fGrd').value;
+    const cls = document.getElementById('fCls').value;
+    let final = rawData.filter(i => (lvl === "الكل" || i.level === lvl) && (grd === "الكل" || i.grade === grd) && (cls === "الكل" || i.class === cls));
+    
+    document.getElementById('totalCount').innerText = final.length;
+    let s = { r100:0, r90:0, r80:0, r70:0, r60:0 }, h = "";
+    final.forEach(i => {
+        if(i.avg === 100) s.r100++; else if(i.avg >= 90) s.r90++; else if(i.avg >= 80) s.r80++; else if(i.avg >= 70) s.r70++; else s.r60++;
+        h += `<tr><td>${i.name}</td><td>${i.class}</td><td class="text-info fw-bold">${i.avg.toFixed(1)}%</td>
+              <td><button onclick="window.open('https://wa.me/${i.phone}?text=نتيجة الطالب ${i.name}: ${i.avg.toFixed(1)}%')" class="btn btn-success btn-sm px-3">WhatsApp</button></td></tr>`;
+    });
+    document.getElementById('adTable').innerHTML = h;
+    for(let k in s) document.getElementById(k).innerText = s[k];
+    updateChart(s);
+}
+
+function updateChart(s) {
+    const ctx = document.getElementById('statsChart').getContext('2d');
+    if (myChart) myChart.destroy();
+    myChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['100%', '90%', '80%', '70%', '<60%'],
+            datasets: [{
+                data: [s.r100, s.r90, s.r80, s.r70, s.r60],
+                backgroundColor: ['#64ffda', '#a5f3fc', '#3b82f6', '#f59e0b', '#ef4444'],
+                borderRadius: 8
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: 'white' } }, x: { ticks: { color: 'white' } } } }
+    });
+}
+</script>
+</body>
+</html>
